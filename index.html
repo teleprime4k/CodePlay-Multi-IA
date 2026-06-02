@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodePlay - Éditeur & Multi-Compagnons IA</title>
+    <!-- Tailwind CSS pour une interface moderne et soignée -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Styles personnalisés pour l'éditeur et le terminal */
+        .editor-textarea {
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+            resize: none;
+            tab-size: 4;
+        }
+        .terminal-output {
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+        }
+        /* Personnalisation de la scrollbar du chat */
+        #devy-chat-history::-webkit-scrollbar {
+            width: 4px;
+        }
+        #devy-chat-history::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        #devy-chat-history::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500/30">
+
+    <!-- Barre de Navigation Principale -->
+    <header class="bg-slate-950 border-b border-slate-800 px-6 py-4 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-r from-violet-500 to-indigo-600 text-white p-2.5 rounded-xl shadow-lg shadow-indigo-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">CodePlay Multi-IA 🚀</h1>
+                    <p class="text-xs text-slate-400 font-medium">Apprends à coder avec les meilleurs cerveaux IA</p>
+                </div>
+            </div>
+            <!-- Sélecteur de langage principal -->
+            <div class="flex items-center space-x-2 bg-slate-900 p-1.5 rounded-xl border border-slate-800 w-full sm:w-auto">
+                <span class="text-xs font-semibold px-2 text-slate-400 whitespace-nowrap">Langage de programmation :</span>
+                <select id="language-select" class="bg-slate-950 text-indigo-400 text-sm font-semibold py-1 px-3 rounded-lg border border-slate-750 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-auto">
+                    <option value="html" selected>HTML / CSS / JS (Web)</option>
+                    <option value="python">Python 🐍</option>
+                    <option value="js-console">JavaScript (Console)</option>
+                    <option value="cpp">C++ ⚙️</option>
+                    <option value="java">Java ☕</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Zone principale -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Panneau de Gauche : Chat Multi-IA (5 colonnes) -->
+        <section class="lg:col-span-5 flex flex-col space-y-6">
+            
+            <!-- Compagnon d'apprentissage IA multi-modèles -->
+            <div class="bg-slate-950/70 rounded-2xl border border-slate-800 p-5 shadow-xl flex flex-col h-[520px]">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div class="flex items-center space-x-3">
+                        <div class="relative">
+                            <span class="absolute bottom-0 right-0 block h-3 w-3 rounded-full bg-green-500 ring-2 ring-slate-950 animate-pulse"></span>
+                            <div id="ai-avatar" class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-xl transition-all duration-300">
+                                🤖
+                            </div>
+                        </div>
+                        <div>
+                            <h2 id="ai-name" class="text-sm font-bold text-slate-200 transition-all duration-300">Discute avec Devy</h2>
+                            <p id="ai-status" class="text-[11px] text-green-400 flex items-center font-medium transition-all duration-300">
+                                Assistant IA • Prêt à coder pour toi
+                            </p>
+                        </div>
+                    </div>
+                    <!-- Bouton de réinitialisation de la discussion -->
+                    <button id="reset-chat-btn" title="Recommencer la discussion" class="text-slate-500 hover:text-red-400 transition p-1.5 hover:bg-slate-900 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Barre de sélection du modèle d'IA (Cerveau) -->
+                <div class="bg-slate-900/60 p-2 rounded-xl border border-slate-850 my-2.5">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Choisir le moteur IA :</div>
+                    <div class="grid grid-cols-4 gap-1">
+                        <button id="model-gemini" class="model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border bg-indigo-600/20 border-indigo-500/50 text-indigo-300" data-model="gemini">
+                            Devy
+                        </button>
+                        <button id="model-gpt" class="model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border border-transparent hover:bg-slate-800 text-slate-400" data-model="gpt">
+                            RoboGPT
+                        </button>
+                        <button id="model-v0" class="model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border border-transparent hover:bg-slate-800 text-slate-400" data-model="v0">
+                            v0-Craft
+                        </button>
+                        <button id="model-aria" class="model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border border-transparent hover:bg-slate-800 text-slate-400" data-model="aria">
+                            Aria
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Boîte de dialogue de l'IA (Historique de chat scrollable) -->
+                <div id="devy-chat-history" class="flex-grow my-2 space-y-4 overflow-y-auto pr-2 text-xs">
+                    <!-- Les messages s'afficheront ici -->
+                </div>
+
+                <!-- Indicateur d'écriture -->
+                <div id="ai-typing-indicator" class="hidden text-[11px] text-slate-450 flex items-center space-x-1.5 pb-2 pl-1">
+                    <span class="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce"></span>
+                    <span class="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                    <span class="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                    <span id="typing-indicator-text" class="italic text-slate-500 ml-1">Devy réfléchit...</span>
+                </div>
+
+                <!-- Formulaire d'envoi du message -->
+                <div class="flex gap-2 border-t border-slate-800 pt-3">
+                    <input type="text" id="devy-input" placeholder="Dis-moi quoi coder (ex: Crée un bouton magique)..." 
+                        class="flex-grow bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-100 placeholder:text-slate-500">
+                    <button id="devy-send-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl px-4 transition-all flex items-center justify-center active:scale-95 shadow-md shadow-indigo-600/10">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Boutons d'interaction rapide (Expliquer / Déboguer) -->
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                    <button id="helper-explain" class="bg-slate-800/80 hover:bg-slate-800 border border-slate-750 text-slate-300 text-[10px] py-2 px-2.5 rounded-xl font-semibold transition-all duration-150 flex items-center justify-center space-x-1 hover:text-indigo-400">
+                        <span>🔍 Expliquer mon code</span>
+                    </button>
+                    <button id="helper-debug" class="bg-slate-800/80 hover:bg-slate-800 border border-slate-750 text-slate-300 text-[10px] py-2 px-2.5 rounded-xl font-semibold transition-all duration-150 flex items-center justify-center space-x-1 hover:text-red-400">
+                        <span>🛠️ Trouver mon erreur</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modèles de code de départ -->
+            <div class="bg-slate-950/70 rounded-2xl border border-slate-800 p-5 shadow-lg flex-grow flex flex-col max-h-[150px]">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1.5 text-indigo-450" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    Exemples rapides de code
+                </h3>
+                <div id="snippets-container" class="space-y-2 overflow-y-auto flex-grow pr-1">
+                    <!-- Généré dynamiquement en fonction du langage -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Panneau de Droite : Éditeur & Rendu (7 colonnes) -->
+        <section class="lg:col-span-7 flex flex-col space-y-6">
+            
+            <!-- L'Éditeur de Code -->
+            <div class="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-xl flex flex-col h-[400px]">
+                <!-- Entête de l'éditeur -->
+                <div class="bg-slate-950 px-4 py-3 border-b border-slate-800 flex justify-between items-center">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                        <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                        <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                        <span id="editor-tab-label" class="text-xs font-bold text-slate-400 ml-4 font-mono tracking-wide">index.html</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <!-- Bouton Run -->
+                        <button id="run-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-1.5 px-4 rounded-xl flex items-center space-x-1.5 shadow-lg shadow-emerald-600/10 transition duration-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                            </svg>
+                            <span>Lancer le code</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zone d'écriture -->
+                <div class="flex-grow flex relative">
+                    <!-- Numérotation des lignes (simulée) -->
+                    <div id="line-numbers" class="w-12 bg-slate-950/50 border-r border-slate-850 text-slate-600 text-right pr-3 pt-4 select-none font-mono text-xs leading-relaxed">
+                        1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15
+                    </div>
+                    <!-- Zone de texte de l'éditeur -->
+                    <textarea id="code-editor" class="editor-textarea flex-grow bg-slate-950/30 text-slate-100 p-4 focus:outline-none text-xs leading-relaxed font-mono" spellcheck="false" placeholder="Écris ton code ici ou demande à l'IA de le faire..."></textarea>
+                </div>
+            </div>
+
+            <!-- Rendu du code ou Terminal -->
+            <div class="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-xl flex flex-col min-h-[240px] max-h-[300px]">
+                
+                <!-- Entête de l'aperçu -->
+                <div class="bg-slate-950 px-4 py-2 border-b border-slate-800 flex justify-between items-center">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-500 mr-2"></span>
+                        Résultat / Console de sortie
+                    </span>
+                    <button id="clear-console-btn" class="text-slate-500 hover:text-slate-300 text-xs flex items-center space-x-1 px-2 py-1 hover:bg-slate-900 rounded-lg transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span>Effacer</span>
+                    </button>
+                </div>
+
+                <!-- Conteneur d'affichage dynamique -->
+                <div class="flex-grow relative bg-slate-950 flex flex-col">
+                    <!-- Pour le rendu Web HTML/CSS/JS -->
+                    <iframe id="web-preview" class="w-full h-full bg-white hidden" sandbox="allow-scripts"></iframe>
+
+                    <!-- Pour le terminal (Python, Java, C++, JS console) -->
+                    <div id="terminal-pane" class="w-full h-full p-4 overflow-y-auto bg-slate-950 text-emerald-400 terminal-output text-xs leading-relaxed flex flex-col justify-between">
+                        <div id="terminal-content">
+                            <div class="text-slate-500 italic">// Prêt pour l'exécution...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Notification d'action -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-indigo-600 text-white px-4 py-3 rounded-xl shadow-lg transform translate-y-24 opacity-0 transition-all duration-300 flex items-center space-x-2 z-50">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span id="toast-message">Action effectuée</span>
+    </div>
+
+    <!-- Script de logique interactive avec intégration de l'API Gemini -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // Configuration de l'API Gemini (Runtime)
+            const apiKey = ""; // La clé API injectée automatiquement au runtime par l'environnement
+            
+            // Éléments du DOM
+            const languageSelect = document.getElementById('language-select');
+            const editorTabLabel = document.getElementById('editor-tab-label');
+            const codeEditor = document.getElementById('code-editor');
+            const lineNumbers = document.getElementById('line-numbers');
+            const runBtn = document.getElementById('run-btn');
+            const clearConsoleBtn = document.getElementById('clear-console-btn');
+            
+            const webPreview = document.getElementById('web-preview');
+            const terminalPane = document.getElementById('terminal-pane');
+            const terminalContent = document.getElementById('terminal-content');
+            
+            const snippetsContainer = document.getElementById('snippets-container');
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            // Éléments du Chat IA
+            const devyChatHistory = document.getElementById('devy-chat-history');
+            const devyInput = document.getElementById('devy-input');
+            const devySendBtn = document.getElementById('devy-send-btn');
+            const aiTypingIndicator = document.getElementById('ai-typing-indicator');
+            const typingIndicatorText = document.getElementById('typing-indicator-text');
+            const resetChatBtn = document.getElementById('reset-chat-btn');
+            const helperExplain = document.getElementById('helper-explain');
+            const helperDebug = document.getElementById('helper-debug');
+
+            // Éléments Sélecteurs d'IA
+            const aiAvatar = document.getElementById('ai-avatar');
+            const aiName = document.getElementById('ai-name');
+            const aiStatus = document.getElementById('ai-status');
+            const modelButtons = document.querySelectorAll('.model-tab-btn');
+
+            // Personnalisation des modèles d'IA
+            const aiModels = {
+                gemini: {
+                    name: "Devy (Gemini)",
+                    avatar: "🤖",
+                    color: "indigo",
+                    borderColor: "border-indigo-500/50",
+                    bgColor: "bg-indigo-600/20",
+                    textColor: "text-indigo-300",
+                    status: "Assistant IA • Prêt à coder pour toi",
+                    welcome: "Salut ! Je suis **Devy**, ton compagnon d'apprentissage. Choisis un exemple ou demande-moi d'écrire ou de t'expliquer n'importe quel code pas à pas ! 😊",
+                    promptPrefix: "Tu es Devy, un assistant virtuel d'apprentissage du code très bienveillant, positif et encourageant pour les moins de 18 ans. Explique simplement les notions techniques."
+                },
+                gpt: {
+                    name: "RoboGPT (ChatGPT)",
+                    avatar: "🧠",
+                    color: "emerald",
+                    borderColor: "border-emerald-500/50",
+                    bgColor: "bg-emerald-600/20",
+                    textColor: "text-emerald-300",
+                    status: "Modèle Logique • Algorithmes et Structures",
+                    welcome: "Bonjour ! Je suis **RoboGPT**, optimisé par l'intelligence de ChatGPT. Je suis structuré, logique et rapide. Demande-moi des calculs, des boucles, ou d'optimiser ton code !",
+                    promptPrefix: "Tu es RoboGPT, un expert en programmation structurée inspiré par ChatGPT. Tu as un ton clair, très logique, méthodique et rigoureux, adapté à des élèves de moins de 18 ans. Offre des conseils d'optimisation clairs."
+                },
+                v0: {
+                    name: "v0-WebCraft (v0.app)",
+                    avatar: "🎨",
+                    color: "cyan",
+                    borderColor: "border-cyan-500/50",
+                    bgColor: "bg-cyan-600/20",
+                    textColor: "text-cyan-300",
+                    status: "Designer Web • Maître HTML & Tailwind",
+                    welcome: "Hello ! Je suis **v0-WebCraft**. Ma spécialité ? Créer des interfaces web, des dashboards, des boutons et des designs Tailwind CSS absolument magnifiques. Décris-moi ton design !",
+                    promptPrefix: "Tu es v0-WebCraft, un assistant virtuel de conception UI inspiré par v0.app. Tu es le roi du HTML, du CSS esthétique et de Tailwind CSS moderne. Propose des designs fluides, responsifs et visuellement parfaits (bords arrondis, jolies ombres, dégradés)."
+                },
+                aria: {
+                    name: "Aria (Opera IA)",
+                    avatar: "⚡",
+                    color: "rose",
+                    borderColor: "border-rose-500/50",
+                    bgColor: "bg-rose-600/20",
+                    textColor: "text-rose-300",
+                    status: "Aria IA • Animations et Créativité",
+                    welcome: "Salut ! Moi c'est **Aria**, propulsée par Opera IA ! J'adore le fun, les animations, les mini-jeux créatifs et le code dynamique. Demande-moi d'ajouter du pep's à tes projets !",
+                    promptPrefix: "Tu es Aria, l'intelligence créative et vive inspirée d'Opera Aria. Tu es dynamique, pleine de pep's, tu adores les animations CSS, les transitions interactives et les concepts funs de gamification."
+                }
+            };
+
+            let selectedModel = "gemini";
+
+            // Modèles et structures de code par langage
+            const codeDatabase = {
+                html: {
+                    fileName: "index.html",
+                    defaultCode: `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        h1 {
+            color: #4a00e0;
+            font-size: 2.5rem;
+            text-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        button {
+            padding: 12px 24px;
+            background: #4a00e0;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(74, 0, 224, 0.3);
+        }
+        button:hover {
+            transform: scale(1.05);
+            background: #5c14f5;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bonjour les codeurs ! 👋</h1>
+    <p>Ceci est un rendu HTML, CSS et JavaScript en direct.</p>
+    <button id="alert-btn">Clique sur moi !</button>
+
+    <script>
+        document.getElementById('alert-btn').addEventListener('click', () => {
+            const msg = document.createElement('div');
+            msg.style.position = 'fixed';
+            msg.style.top = '20px';
+            msg.style.background = '#4a00e0';
+            msg.style.color = 'white';
+            msg.style.padding = '12px 24px';
+            msg.style.borderRadius = '10px';
+            msg.style.fontFamily = 'sans-serif';
+            msg.style.boxShadow = '0 10px 15px rgba(0,0,0,0.1)';
+            msg.innerText = "Bravo ! Ton code fonctionne à merveille ! 🎉";
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 3000);
+        });
+    <\/script>
+</body>
+</html>`,
+                    snippets: [
+                        {
+                            title: "Page simple",
+                            desc: "Une page HTML simple avec titre et paragraphe.",
+                            code: `<!DOCTYPE html>\n<html>\n<body>\n  <h1>Mon premier titre</h1>\n  <p>Mon premier paragraphe.</p>\n</body>\n</html>`
+                        },
+                        {
+                            title: "Bouton avec compteur",
+                            desc: "Un bouton dynamique avec un compteur de clics.",
+                            code: `<!DOCTYPE html>\n<html>\n<body>\n  <h2>Compteur de Clics !</h2>\n  <button onclick="cliquer()">Compte : <span id="compte">0</span></button>\n\n  <script>\n    let nb = 0;\n    function cliquer() {\n        nb = nb + 1;\n        document.getElementById('compte').innerText = nb;\n    }\n  <\/script>\n</body>\n</html>`
+                        },
+                        {
+                            title: "Changer la couleur du fond",
+                            desc: "Un bouton pour alterner les couleurs d'arrière-plan.",
+                            code: `<!DOCTYPE html>\n<html>\n<body>\n  <button onclick="changerCouleur()">Changer la couleur</button>\n\n  <script>\n    function changerCouleur() {\n        const couleurs = ['#ff85a1', '#85e3ff', '#a4ff85', '#ffe885'];\n        const aleatoire = couleurs[Math.floor(Math.random() * couleurs.length)];\n        document.body.style.backgroundColor = aleatoire;\n    }\n  <\/script>\n</body>\n</html>`
+                        }
+                    ],
+                    explanations: "Ce code contient trois éléments fondamentaux : le HTML (structure), le CSS (style), et le JavaScript (le comportement dynamique lors du clic).",
+                    debugAdvice: "Assure-toi que toutes les balises ouvertes soient bien fermées ! Par exemple, chaque <body> doit avoir sa balise fermante </body>."
+                },
+                python: {
+                    fileName: "app.py",
+                    defaultCode: `# Écris ton code Python ci-dessous !
+nom = "Camille"
+age = 15
+
+print("Bonjour " + nom + " !")
+
+if age >= 18:
+    print("Tu es majeur(e) !")
+else:
+    print("Tu es mineur(e), continue de t'entraîner à coder ! 🚀")
+
+# Essayons de faire une boucle simple
+print("\\nListe de nombres :")
+for i in range(1, 4):
+    print("Nombre :", i)`,
+                    snippets: [
+                        {
+                            title: "Conditions d'âge",
+                            desc: "Vérifie si une variable est supérieure ou inférieure.",
+                            code: `score = 85\nif score >= 50:\n    print("Félicitations, tu as réussi !")\nelse:\n    print("Ne lâche rien, essaie encore !")`
+                        },
+                        {
+                            title: "Boucle de calcul",
+                            desc: "Additionne tous les nombres de 1 à 10.",
+                            code: `somme = 0\nfor i in range(1, 11):\n    somme = somme + i\nprint("La somme de 1 à 10 est :", somme)`
+                        },
+                        {
+                            title: "Créer une fonction",
+                            desc: "Définit une fonction réutilisable pour calculer un carré.",
+                            code: `def au_carre(nombre):\n    return nombre * nombre\n\nresultat = au_carre(9)\nprint("Le carré de 9 est :", resultat)`
+                        }
+                    ],
+                    explanations: "En Python, l'indentation (les espaces en début de ligne) est très importante ! Elle indique quel bloc de code appartient à une condition if ou à une boucle for.",
+                    debugAdvice: "Regarde bien l'espacement et n'oublie pas d'ajouter des deux-points : à la fin de tes lignes if, for ou def !"
+                },
+                "js-console": {
+                    fileName: "main.js",
+                    defaultCode: `// Code JavaScript à exécuter dans la console
+console.log("Démarrage du script de test...");
+
+let heros = {
+    nom: "Devy",
+    pointsDeVie: 100,
+    force: 15
+};
+
+console.log("Notre héros s'appelle " + heros.nom);
+
+// Une boucle simple
+for (let i = 1; i <= 3; i++) {
+    console.log("Attaque numéro " + i + " ! Dégâts infligés : " + heros.force);
+}`,
+                    snippets: [
+                        {
+                            title: "Calcul de moyenne",
+                            desc: "Manipuler des nombres avec des variables et une moyenne.",
+                            code: `let note1 = 15;\nlet note2 = 18;\nlet moyenne = (note1 + note2) / 2;\nconsole.log("Ta moyenne est de : " + moyenne + "/20");`
+                        },
+                        {
+                            title: "Les tableaux (Arrays)",
+                            desc: "Stocker et parcourir une liste de jeux.",
+                            code: `let jeux = ["Minecraft", "Roblox", "Fortnite"];\njeux.forEach(function(jeu, index) {\n    console.log("Jeu " + (index + 1) + " : " + jeu);\n});`
+                        }
+                    ],
+                    explanations: "JavaScript est le langage officiel du web. Ici, on utilise console.log() pour afficher des informations de test dans notre terminal.",
+                    debugAdvice: "En JavaScript, n'oublie pas de déclarer tes variables avec let ou const et d'ajouter un point-virgule ; à la fin de tes instructions."
+                },
+                cpp: {
+                    fileName: "main.cpp",
+                    defaultCode: `#include <iostream>
+using namespace std;
+
+int main() {
+    int score = 450;
+    cout << "Bienvenue dans le programme C++ !" << endl;
+    cout << "Le score actuel est de : " << score << " points." << endl;
+    
+    if (score > 400) {
+        cout << "Nouveau record ! Bravo !" << endl;
+    }
+    return 0;
+}`,
+                    snippets: [
+                        {
+                            title: "Hello World",
+                            desc: "La base absolue du langage C++.",
+                            code: `#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Salut le monde !" << endl;\n    return 0;\n}`
+                        },
+                        {
+                            title: "Calcul de puissance",
+                            desc: "Une fonction mathématique simple.",
+                            code: `#include <iostream>\nusing namespace std;\n\nint main() {\n    int base = 5;\n    int resultat = base * base;\n    cout << "Le carre de " << base << " est " << resultat << endl;\n    return 0;\n}`
+                        }
+                    ],
+                    explanations: "Le C++ est un langage très puissant et rapide, utilisé pour créer des jeux vidéo ou des moteurs de rendu. Le point d'entrée est toujours la fonction int main().",
+                    debugAdvice: "N'oublie pas d'inclure #include <iostream> et d'ajouter using namespace std; pour pouvoir utiliser cout facilement !"
+                },
+                java: {
+                    fileName: "Main.java",
+                    defaultCode: `public class Main {
+    public static void main(String[] args) {
+        String createur = "Un génie en herbe";
+        System.out.println("Bonjour depuis le langage Java !");
+        System.out.println("Développé par : " + createur);
+        
+        int etages = 3;
+        for (int i = 1; i <= etages; i++) {
+            System.out.println("Étape numéro " + i);
+        }
+    }
+}`,
+                    snippets: [
+                        {
+                            title: "Afficher du texte",
+                            desc: "Structure minimale d'une classe Java.",
+                            code: `public class Main {\n    public static void main(String[] args) {\n        System.out.println("Java est super amusant !");\n    }\n}`
+                        },
+                        {
+                            title: "Variables et types",
+                            desc: "Calcul avec des types de données stricts.",
+                            code: `public class Main {\n    public static void main(String[] args) {\n        double prix = 19.99;\n        int quantite = 3;\n        double total = prix * quantite;\n        System.out.println("Le prix total est de : " + total + " euros");\n    }\n}`
+                        }
+                    ],
+                    explanations: "Java est un langage orienté objet très robuste. Tout le code doit être stocké dans une classe (comme public class Main).",
+                    debugAdvice: "Attention en Java ! Le nom de ta classe (par exemple Main) doit correspondre au fichier et contenir une méthode main pour démarrer."
+                }
+            };
+
+            // Initialiser le système
+            let currentLang = 'html';
+
+            // Modifier les lignes de l'éditeur lors de l'écriture
+            function updateLineNumbers() {
+                const lines = codeEditor.value.split('\n');
+                let numberString = '';
+                for (let i = 1; i <= lines.length; i++) {
+                    numberString += i + '<br>';
+                }
+                if (lines[lines.length - 1] === '') {
+                    numberString += (lines.length + 1) + '<br>';
+                }
+                lineNumbers.innerHTML = numberString;
+            }
+
+            codeEditor.addEventListener('input', updateLineNumbers);
+            codeEditor.addEventListener('scroll', () => {
+                lineNumbers.scrollTop = codeEditor.scrollTop;
+            });
+
+            // Charger les modèles et le code par défaut pour le langage sélectionné
+            function loadLanguage(lang) {
+                currentLang = lang;
+                const db = codeDatabase[lang];
+                
+                // Mettre à jour l'étiquette de l'onglet
+                editorTabLabel.textContent = db.fileName;
+                
+                // Charger le code par défaut
+                codeEditor.value = db.defaultCode;
+                updateLineNumbers();
+                
+                // Vider l'aperçu
+                clearOutputs();
+                
+                // Générer les boutons de modèles (snippets)
+                snippetsContainer.innerHTML = '';
+                db.snippets.forEach(snippet => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-2 rounded-xl bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 transition duration-200 group flex justify-between items-center";
+                    btn.innerHTML = `
+                        <div class="truncate mr-2">
+                            <div class="font-bold text-[10px] text-indigo-400 group-hover:text-indigo-350 truncate">${snippet.title}</div>
+                            <div class="text-[8px] text-slate-500 truncate">${snippet.desc}</div>
+                        </div>
+                        <svg class="h-3 w-3 text-slate-600 group-hover:text-indigo-400 transition flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                        </svg>
+                    `;
+                    btn.addEventListener('click', () => {
+                        codeEditor.value = snippet.code;
+                        updateLineNumbers();
+                        showToast(`Modèle "${snippet.title}" chargé !`);
+                        addMessage('ai', `J'ai chargé l'exemple **"${snippet.title}"** dans l'éditeur. Tu peux le tester en cliquant sur **"Lancer le code"** !`);
+                        runCode();
+                    });
+                    snippetsContainer.appendChild(btn);
+                });
+
+                // Premier message du compagnon actif adapté au langage
+                resetChatHistory(aiModels[selectedModel].welcome);
+            }
+
+            // Réinitialiser les sorties de résultat
+            function clearOutputs() {
+                webPreview.srcdoc = '';
+                terminalContent.innerHTML = '<div class="text-slate-500 italic">// Prêt pour l\'exécution...</div>';
+            }
+
+            // Exécution du code
+            function runCode() {
+                const code = codeEditor.value;
+                
+                if (currentLang === 'html') {
+                    webPreview.classList.remove('hidden');
+                    terminalPane.classList.add('hidden');
+                    webPreview.srcdoc = code;
+                    showToast("Page Web mise à jour !");
+                } else {
+                    webPreview.classList.add('hidden');
+                    terminalPane.classList.remove('hidden');
+                    terminalContent.innerHTML = `<div class="text-slate-500 mb-2 font-mono">Compiling & Running ${codeDatabase[currentLang].fileName}...</div>`;
+                    
+                    setTimeout(() => {
+                        if (currentLang === 'js-console') {
+                            executeJavaScriptConsole(code);
+                        } else if (currentLang === 'python') {
+                            executePythonSimulation(code);
+                        } else if (currentLang === 'cpp') {
+                            executeCppSimulation(code);
+                        } else if (currentLang === 'java') {
+                            executeJavaSimulation(code);
+                        }
+                    }, 400);
+                }
+            }
+
+            // Exécution réelle de JS Console
+            function executeJavaScriptConsole(code) {
+                let logs = [];
+                const originalLog = console.log;
+                console.log = function(...args) {
+                    logs.push(args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : arg).join(' '));
+                };
+
+                try {
+                    const runner = new Function(code);
+                    runner();
+                    console.log = originalLog;
+
+                    if(logs.length === 0) {
+                        terminalContent.innerHTML += `<div class="text-yellow-400 font-mono">[Attention] Le code s'est exécuté sans erreur mais n'a rien écrit dans la console. Utilise console.log("Mon texte") pour afficher un résultat !</div>`;
+                    } else {
+                        logs.forEach(log => {
+                            terminalContent.innerHTML += `<div class="text-emerald-400 font-mono">> ${escapeHtml(log)}</div>`;
+                        });
+                        terminalContent.innerHTML += `<div class="text-slate-500 mt-2 italic font-mono">// Exécution terminée.</div>`;
+                    }
+                } catch(err) {
+                    console.log = originalLog;
+                    terminalContent.innerHTML += `<div class="text-red-500 font-bold font-mono">❌ Erreur d'exécution :</div>`;
+                    terminalContent.innerHTML += `<div class="text-red-400 font-mono">${escapeHtml(err.message)}</div>`;
+                }
+            }
+
+            // Simulation interactive de Python
+            function executePythonSimulation(code) {
+                const lines = code.split('\n');
+                let outputLines = [];
+                let variables = {};
+                let errorFound = false;
+
+                for (let i = 0; i < lines.length; i++) {
+                    let line = lines[i].trim();
+                    if (!line || line.startsWith('#')) continue;
+
+                    try {
+                        if (line.startsWith('print(') && line.endsWith(')')) {
+                            let content = line.substring(6, line.length - 1);
+                            if (content.includes('+')) {
+                                let parts = content.split('+');
+                                let finalStr = "";
+                                parts.forEach(part => {
+                                    let cleanPart = part.trim();
+                                    if ((cleanPart.startsWith('"') && cleanPart.endsWith('"')) || (cleanPart.startsWith("'") && cleanPart.endsWith("'"))) {
+                                        finalStr += cleanPart.slice(1, -1);
+                                    } else if (variables[cleanPart] !== undefined) {
+                                        finalStr += variables[cleanPart];
+                                    } else {
+                                        throw new Error(`Variable non définie : ${cleanPart}`);
+                                    }
+                                });
+                                outputLines.push(finalStr);
+                            } else if ((content.startsWith('"') && content.endsWith('"')) || (content.startsWith("'") && content.endsWith("'"))) {
+                                outputLines.push(content.slice(1, -1));
+                            } else if (variables[content] !== undefined) {
+                                outputLines.push(variables[content]);
+                            } else {
+                                outputLines.push(simulateExpressionEvaluation(content, variables));
+                            }
+                        } else if (line.includes('=')) {
+                            let parts = line.split('=');
+                            let varName = parts[0].trim();
+                            let varValue = parts[1].trim();
+
+                            if ((varValue.startsWith('"') && varValue.endsWith('"')) || (varValue.startsWith("'") && varValue.endsWith("'"))) {
+                                variables[varName] = varValue.slice(1, -1);
+                            } else {
+                                variables[varName] = Number(varValue) || varValue;
+                            }
+                        }
+                    } catch(e) {
+                        outputLines.push(`❌ Erreur de syntaxe Python à la ligne ${i+1} : ${e.message}`);
+                        errorFound = true;
+                        break;
+                    }
+                }
+
+                if (outputLines.length > 0) {
+                    outputLines.forEach(l => {
+                        terminalContent.innerHTML += `<div class="font-mono text-emerald-400">> ${escapeHtml(l)}</div>`;
+                    });
+                }
+                if (!errorFound) {
+                    terminalContent.innerHTML += `<div class="text-slate-500 mt-3 italic font-mono">// Script Python exécuté (Simulation)</div>`;
+                }
+            }
+
+            function simulateExpressionEvaluation(expr, vars) {
+                let resolved = expr;
+                for (let vName in vars) {
+                    resolved = resolved.replace(new RegExp(vName, 'g'), vars[vName]);
+                }
+                try {
+                    return Function(`"use strict"; return (${resolved})`)();
+                } catch {
+                    return expr;
+                }
+            }
+
+            // Simulation C++
+            function executeCppSimulation(code) {
+                let customOutput = "Compilation réussie (GCC compiler)...\nLancement...\n\n";
+                if (code.includes("score =") || code.includes("cout <<")) {
+                    let scoreMatch = code.match(/score\s*=\s*(\d+)/);
+                    let scoreVal = scoreMatch ? parseInt(scoreMatch[1]) : 450;
+                    customOutput += `Bienvenue dans le programme C++ !\n`;
+                    customOutput += `Le score actuel est de : ${scoreVal} points.\n`;
+                    if (scoreVal > 400) {
+                        customOutput += `Nouveau record ! Bravo !\n`;
+                    }
+                } else {
+                    customOutput += "Salut le monde ! (Code standard exécuté)\n";
+                }
+
+                customOutput.split('\n').forEach(line => {
+                    if (line) {
+                        terminalContent.innerHTML += `<div class="font-mono text-emerald-400">> ${escapeHtml(line)}</div>`;
+                    }
+                });
+                terminalContent.innerHTML += `<div class="text-slate-500 mt-2 italic font-mono">// Processus C++ terminé.</div>`;
+            }
+
+            // Simulation Java
+            function executeJavaSimulation(code) {
+                let customOutput = "Compilation de Main.java via OpenJDK 17...\nLancement de la JVM...\n\n";
+                if (code.includes("System.out.println")) {
+                    let matchEtages = code.match(/etages\s*=\s*(\d+)/);
+                    let etages = matchEtages ? parseInt(matchEtages[1]) : 3;
+                    customOutput += `Bonjour depuis le langage Java !\n`;
+                    for(let i = 1; i <= etages; i++) {
+                        customOutput += `Étape numéro ${i}\n`;
+                    }
+                } else {
+                    customOutput += "Java est super amusant ! (Code standard exécuté)\n";
+                }
+
+                customOutput.split('\n').forEach(line => {
+                    if (line) {
+                        terminalContent.innerHTML += `<div class="font-mono text-emerald-400">> ${escapeHtml(line)}</div>`;
+                    }
+                });
+                terminalContent.innerHTML += `<div class="text-slate-500 mt-2 italic font-mono">// Processus Java terminé.</div>`;
+            }
+
+            function escapeHtml(text) {
+                if (typeof text !== 'string') return text;
+                return text
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            function showToast(message) {
+                toastMessage.textContent = message;
+                toast.classList.remove('translate-y-24', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('translate-y-24', 'opacity-0');
+                }, 2500);
+            }
+
+            // --- SYSTEME DE CHAT IA INTERACTIF (GEMINI API) ---
+
+            let chatMessages = [];
+
+            function resetChatHistory(initialMessage) {
+                chatMessages = [];
+                devyChatHistory.innerHTML = '';
+                addMessage('ai', initialMessage);
+            }
+
+            // Ajouter un message graphique au chat
+            function addMessage(sender, text) {
+                chatMessages.push({ sender, text });
+                
+                const bubbleWrapper = document.createElement('div');
+                bubbleWrapper.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`;
+
+                const isAi = sender === 'ai';
+                const modelConfig = aiModels[selectedModel];
+                
+                // Formater le texte avec le support du gras et du code inline
+                let formattedText = text
+                    .replace(/\n/g, '<br>')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/`(.*?)`/g, '<code class="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded font-mono text-[10px]">$1</code>');
+
+                // Extraction sécurisée des blocs de code
+                const bk = '`' + '`' + '`';
+                const codeBlockRegex = new RegExp(bk + '(?:html|python|js|javascript|cpp|java)?\\s*([\\s\\S]*?)' + bk, 'gi');
+                let match = codeBlockRegex.exec(text);
+                let hasCodeToInstall = match && match[1];
+                let codeToInstall = hasCodeToInstall ? match[1].trim() : null;
+
+                // On nettoie la version visible du message pour enlever le bloc brut si on propose le bouton
+                if (hasCodeToInstall) {
+                    formattedText = formattedText.replace(codeBlockRegex, '');
+                }
+
+                // Ajuster dynamiquement les couleurs de bulle selon l'IA active
+                let aiBubbleStyle = 'bg-slate-900 border border-slate-800 text-slate-200';
+                let aiLabelStyle = 'text-indigo-400';
+                let userBubbleStyle = 'bg-indigo-600 text-white';
+                let userLabelStyle = 'text-indigo-200';
+
+                if (isAi) {
+                    if (selectedModel === 'gpt') {
+                        aiLabelStyle = 'text-emerald-400';
+                    } else if (selectedModel === 'v0') {
+                        aiLabelStyle = 'text-cyan-400';
+                    } else if (selectedModel === 'aria') {
+                        aiLabelStyle = 'text-rose-400';
+                    }
+                } else {
+                    if (selectedModel === 'gpt') {
+                        userBubbleStyle = 'bg-emerald-600 text-white';
+                        userLabelStyle = 'text-emerald-200';
+                    } else if (selectedModel === 'v0') {
+                        userBubbleStyle = 'bg-cyan-600 text-white';
+                        userLabelStyle = 'text-cyan-200';
+                    } else if (selectedModel === 'aria') {
+                        userBubbleStyle = 'bg-rose-600 text-white';
+                        userLabelStyle = 'text-rose-200';
+                    }
+                }
+
+                bubbleWrapper.innerHTML = `
+                    <div class="max-w-[85%] rounded-2xl p-3.5 ${isAi ? aiBubbleStyle : userBubbleStyle} shadow-md transition-all duration-350">
+                        <div class="flex items-center space-x-1.5 mb-1.5 text-[10px] ${isAi ? aiLabelStyle : userLabelStyle} font-bold">
+                            <span>${isAi ? modelConfig.avatar + ' ' + modelConfig.name : '👤 Toi'}</span>
+                        </div>
+                        <div class="leading-relaxed break-words font-medium">${formattedText}</div>
+                        <!-- Le conteneur du bouton d'installation de code -->
+                        <div class="install-container"></div>
+                    </div>
+                `;
+
+                // Ajout du bouton d'installation dynamique
+                if (isAi && hasCodeToInstall) {
+                    const installContainer = bubbleWrapper.querySelector('.install-container');
+                    const installBtn = document.createElement('button');
+                    
+                    let btnColorClass = "bg-emerald-600 hover:bg-emerald-500";
+                    if (selectedModel === 'aria') btnColorClass = "bg-rose-600 hover:bg-rose-500";
+                    if (selectedModel === 'v0') btnColorClass = "bg-cyan-600 hover:bg-cyan-500";
+
+                    installBtn.className = `w-full ${btnColorClass} text-white font-bold py-2 px-3 rounded-xl flex items-center justify-center space-x-1.5 shadow transition-all duration-200 mt-3 hover:scale-[1.02] transform active:scale-95`;
+                    installBtn.innerHTML = `
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 001.414 0l2.414-2.414a1 1 0 01.707-.293H20" />
+                        </svg>
+                        <span>Installer ce code dans l'éditeur 🚀</span>
+                    `;
+                    installBtn.addEventListener('click', () => {
+                        codeEditor.value = codeToInstall;
+                        updateLineNumbers();
+                        runCode();
+                        showToast("Code installé et exécuté avec succès !");
+                        addMessage('ai', `Parfait ! J'ai transféré le code dans l'éditeur. Fais-le tourner pour voir le résultat ! ✨`);
+                    });
+                    installContainer.appendChild(installBtn);
+                }
+
+                devyChatHistory.appendChild(bubbleWrapper);
+                devyChatHistory.scrollTop = devyChatHistory.scrollHeight;
+            }
+
+            // Requête API Gemini sécurisée avec backoff exponentiel (retries)
+            async function callGemini(userQuery, systemPrompt) {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                let delay = 1000;
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const response = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`Status error: ${response.status}`);
+                        const result = await response.json();
+                        return result.candidates?.[0]?.content?.parts?.[0]?.text || "Désolé, je n'ai pas pu générer de réponse.";
+                    } catch (error) {
+                        if (i === 4) {
+                            throw new Error("L'API n'a pas pu répondre après 5 tentatives.");
+                        }
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2; // Doubler l'attente à chaque fois
+                    }
+                }
+            }
+
+            // Gérer la soumission de message par l'utilisateur
+            async function handleSendMessage(customPrompt = null) {
+                const text = customPrompt || devyInput.value.trim();
+                if (!text) return;
+
+                if (!customPrompt) {
+                    addMessage('user', text);
+                    devyInput.value = '';
+                } else {
+                    addMessage('user', `[Action rapide demandée]`);
+                }
+
+                // Activer l'indicateur d'écriture
+                aiTypingIndicator.classList.remove('hidden');
+                typingIndicatorText.textContent = `${aiModels[selectedModel].name} réfléchit...`;
+                devyChatHistory.scrollTop = devyChatHistory.scrollHeight;
+
+                const modelConfig = aiModels[selectedModel];
+                const systemPrompt = `${modelConfig.promptPrefix}
+L'utilisateur étudie actuellement le langage : "${currentLang.toUpperCase()}".
+Reste toujours courtois, positif, sécurisé et propre. Évite absolument tous les sujets sensibles ou inappropriés pour les enfants de moins de 18 ans.
+
+CONSIGNES DE GENERATION DE CODE :
+1. Si l'utilisateur te demande d'écrire, modifier ou réparer un code, fournis TOUJOURS le code entier et fonctionnel à l'intérieur d'un seul bloc de code Markdown, par exemple :
+   \`\`\`${currentLang}
+   // Écris tout le code ici
+   \`\`\`
+   C'est crucial pour que l'interface propose le bouton automatique d'installation de code.
+2. Explique brièvement en français la logique du code proposé.`;
+
+                try {
+                    const aiResponse = await callGemini(text, systemPrompt);
+                    aiTypingIndicator.classList.add('hidden');
+                    addMessage('ai', aiResponse);
+                } catch (error) {
+                    aiTypingIndicator.classList.add('hidden');
+                    addMessage('ai', "Mince, j'ai du mal à me connecter à mon serveur d'intelligence artificielle en ce moment. Réessaie dans quelques instants ! 🛠️");
+                }
+            }
+
+            devySendBtn.addEventListener('click', () => handleSendMessage());
+            devyInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    handleSendMessage();
+                }
+            });
+
+            // Gérer le changement d'IA (Cerveau)
+            modelButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const modelKey = e.currentTarget.getAttribute('data-model');
+                    if (modelKey === selectedModel) return;
+
+                    // Mettre à jour l'état du bouton actif
+                    modelButtons.forEach(btn => {
+                        btn.className = "model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border border-transparent hover:bg-slate-800 text-slate-400";
+                    });
+
+                    selectedModel = modelKey;
+                    const config = aiModels[modelKey];
+
+                    // Appliquer la couleur et le style actifs au bouton sélectionné
+                    let activeBtnClasses = `bg-${config.color}-600/20 border-${config.color}-500/50 text-${config.color}-300`;
+                    // Fix Tailwind compiler dynamic names compilation
+                    if (modelKey === 'gemini') e.currentTarget.className = "model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border bg-indigo-600/20 border-indigo-500/50 text-indigo-300";
+                    if (modelKey === 'gpt') e.currentTarget.className = "model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border bg-emerald-600/20 border-emerald-500/50 text-emerald-300";
+                    if (modelKey === 'v0') e.currentTarget.className = "model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border bg-cyan-600/20 border-cyan-500/50 text-cyan-300";
+                    if (modelKey === 'aria') e.currentTarget.className = "model-tab-btn py-1 px-1.5 text-[10px] font-bold rounded-lg transition-all duration-150 border bg-rose-600/20 border-rose-500/50 text-rose-300";
+
+                    // Modifier l'avatar et les infos du header de discussion
+                    aiAvatar.textContent = config.avatar;
+                    aiAvatar.className = `w-10 h-10 rounded-xl bg-${config.color}-600/20 border border-${config.color}-500/30 flex items-center justify-center text-xl transition-all duration-300`;
+                    aiName.textContent = `Discute avec ${config.name}`;
+                    aiStatus.textContent = config.status;
+
+                    // Changer la couleur du statut
+                    if (modelKey === 'gemini') aiStatus.className = "text-[11px] text-indigo-400 flex items-center font-medium transition-all duration-300";
+                    if (modelKey === 'gpt') aiStatus.className = "text-[11px] text-emerald-400 flex items-center font-medium transition-all duration-300";
+                    if (modelKey === 'v0') aiStatus.className = "text-[11px] text-cyan-400 flex items-center font-medium transition-all duration-300";
+                    if (modelKey === 'aria') aiStatus.className = "text-[11px] text-rose-400 flex items-center font-medium transition-all duration-300";
+
+                    // Réinitialiser la discussion avec le message d'accueil de la nouvelle IA
+                    resetChatHistory(config.welcome);
+                    showToast(`Moteur IA activé : ${config.name}`);
+                });
+            });
+
+            // Expliquer le code
+            helperExplain.addEventListener('click', () => {
+                const currentCode = codeEditor.value;
+                const prompt = `Voici mon code actuel en ${currentLang.toUpperCase()} :\n\n\`\`\`${currentLang}\n${currentCode}\n\`\`\`\n\nExplique-moi ce code ligne par ligne très simplement.`;
+                handleSendMessage(prompt);
+                showToast("Demande d'explication envoyée !");
+            });
+
+            // Déboguer le code
+            helperDebug.addEventListener('click', () => {
+                const currentCode = codeEditor.value;
+                const prompt = `Voici mon code actuel en ${currentLang.toUpperCase()} :\n\n\`\`\`${currentLang}\n${currentCode}\n\`\`\`\n\nAnalyse s'il contient des bugs, erreurs ou améliorations possibles. Fournis-moi le code complet corrigé.`;
+                handleSendMessage(prompt);
+                showToast("Demande de débogage envoyée !");
+            });
+
+            // Réinitialiser la discussion
+            resetChatBtn.addEventListener('click', () => {
+                const config = aiModels[selectedModel];
+                resetChatHistory(config.welcome);
+                showToast("Discussion réinitialisée");
+            });
+
+            // Écouteurs globaux
+            languageSelect.addEventListener('change', (e) => {
+                loadLanguage(e.target.value);
+                showToast(`Langage : ${e.target.value.toUpperCase()}`);
+            });
+
+            runBtn.addEventListener('click', () => {
+                runCode();
+            });
+
+            clearConsoleBtn.addEventListener('click', () => {
+                clearOutputs();
+                showToast("Console vidée");
+            });
+
+            // Initialisation par défaut
+            loadLanguage('html');
+            runCode();
+        });
+    </script>
+</body>
+</html>
